@@ -1,1 +1,98 @@
-# voice-note-android
+# Voice Note
+
+Android-first, fully offline voice notes. A Capture produces a Note; Speech Recognition and Title Generation fill in the Transcript and Title on device. This repository is the project foundation: React Native, native module stubs, model download scripts, and engine dependencies. Application features are not implemented yet.
+
+See [GLOSSARY.md](./GLOSSARY.md) for product language.
+
+## Requirements
+
+- Node.js 22.11 or newer
+- npm
+- JDK 17 (`JAVA_HOME` pointing at a JDK 17 install)
+- Android SDK with:
+  - `platforms/android-37.0` (compile/target SDK 37)
+  - `build-tools/37.0.0`
+  - `ndk/28.2.13676358`
+  - `cmake/3.22.1`
+  - `platform-tools`
+- `ANDROID_HOME` (or `android/local.properties` `sdk.dir`)
+
+This machine was bootstrapped with a portable JDK under `%USERPROFILE%\.jdks\jdk-17.0.21.1+2` and the SDK under `%LOCALAPPDATA%\Android\Sdk`. Point `JAVA_HOME` and `ANDROID_HOME` at those if you use the same layout.
+
+## Setup
+
+```bash
+npm install
+```
+
+Create `android/local.properties` if it is missing:
+
+```
+sdk.dir=C:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
+```
+
+### Models
+
+`assembleDebug` **fails** unless both model files exist in `models/`. They are copied into the APK as assets.
+
+```bash
+# Whisper Base English (public)
+npm run download:whisper
+
+# Gemma 3 270M Instruct q8 (Hugging Face gated)
+# 1. Open https://huggingface.co/litert-community/gemma-3-270m-it and accept the Gemma license
+# 2. Create a read token at https://huggingface.co/settings/tokens
+set HF_TOKEN=hf_...
+npm run download:gemma
+
+# or both
+npm run download:models
+```
+
+Scripts are idempotent: they skip a file that is already present and matches the expected size / SHA-256. Pass `--force` to download again.
+
+### Run
+
+```bash
+npx react-native start
+npx react-native run-android
+```
+
+Or build without installing:
+
+```bash
+cd android
+gradlew.bat assembleDebug
+```
+
+There is no iOS project. Community CLI always emits `ios/`; it is deleted after init. Throw it away again if an upgrade recreates it.
+
+## Layout
+
+```
+src/domain                  Note / Capture types
+src/native/speechRecognition
+src/native/titleGeneration
+src/storage                 placeholder
+android/speechrecognition   whisper.cpp via CMake FetchContent (v1.9.6)
+android/titlegeneration     LiteRT-LM Maven (litertlm-android:0.21.0)
+android/app                 TurboModule bindings
+models/                     gitignored weights
+scripts/download-models.mjs
+```
+
+Inference is sequential later: transcribe, unload Whisper, generate title. Native methods currently throw `not implemented`.
+
+## Unresolved compatibility
+
+- **Gemma 3 270M GPU is WIP** in LiteRT-LM docs. The shipped file is CPU q8 (`gemma3-270m-it-q8.litertlm`). There is no generic int4; NPU builds are SoC-locked.
+- **Gemma weights are gated.** A Hugging Face account must accept the [Gemma Terms](https://ai.google.dev/gemma/terms) before `download:gemma` works.
+- **whisper.cpp is cloned at Gradle configure/build time** (`FetchContent`, tag `v1.9.6`). The first native build needs Git and network, and compiles ggml for `arm64-v8a` and `x86_64` only.
+- **Overlay / mic permissions are not in the live manifest.** Capture Button and `SYSTEM_ALERT_WINDOW` are documented for a later feature pass.
+- **React Native 0.89.1 is New Architecture only.** Native surfaces are TurboModules + Codegen.
+
+## Decisions
+
+- [English-only Whisper Base](docs/adr/0001-english-only-whisper.md)
+- [Gemma 3 270M q8](docs/adr/0002-gemma-270m-q8.md)
+- [Android-only tree](docs/adr/0003-android-only.md)
