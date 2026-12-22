@@ -1,6 +1,6 @@
 # Voice Note
 
-Android-first, fully offline voice notes. A Capture produces a Note; Speech Recognition and Title Generation fill in the Transcript and Title on device. This repository is the project foundation: React Native, native module stubs, model download scripts, and engine dependencies. Application features are not implemented yet.
+Android-first, fully offline voice notes. Tap the Capture Button, speak, and stop on silence (or tap again). That creates a Note. Speech Recognition (Whisper Base English) writes the Transcript, then Title Generation (Gemma 3 270M Instruct) names it. Nothing leaves the device.
 
 See [GLOSSARY.md](./GLOSSARY.md) for product language.
 
@@ -53,16 +53,19 @@ Scripts are idempotent: they skip a file that is already present and matches the
 
 ### Run
 
-```bash
-npx react-native start
-npx react-native run-android
-```
-
-Or build without installing:
+The debug APK embeds the JS bundle so you can sideload it without Metro.
 
 ```bash
 cd android
 gradlew.bat assembleDebug
+adb install app\build\outputs\apk\debug\app-debug.apk
+```
+
+Or, with a USB-connected device and Metro:
+
+```bash
+npx react-native start
+npx react-native run-android
 ```
 
 There is no iOS project. Community CLI always emits `ios/`; it is deleted after init. Throw it away again if an upgrade recreates it.
@@ -81,14 +84,14 @@ models/                     gitignored weights
 scripts/download-models.mjs
 ```
 
-Inference is sequential later: transcribe, unload Whisper, generate title. Native methods currently throw `not implemented`.
+Inference is sequential: transcribe, unload Whisper, generate title. The first Capture copies the bundled models into app storage (about 450 MB) and can take a while. Overlay Capture Button (`SYSTEM_ALERT_WINDOW`) is still later.
 
 ## Unresolved compatibility
 
 - **Gemma 3 270M GPU is WIP** in LiteRT-LM docs. The shipped file is CPU q8 (`gemma3-270m-it-q8.litertlm`). There is no generic int4; NPU builds are SoC-locked.
-- **Gemma weights are gated.** A Hugging Face account must accept the [Gemma Terms](https://ai.google.dev/gemma/terms) before `download:gemma` works.
+- **Gemma weights are gated.** A Hugging Face account must accept the license on [litert-community/gemma-3-270m-it](https://huggingface.co/litert-community/gemma-3-270m-it) (same account as `HF_TOKEN`) before file download works. Metadata APIs can return 200 while `/resolve/` still returns 403. `assembleDebug` will refuse to run until `models/gemma3-270m-it-q8.litertlm` exists.
 - **whisper.cpp is cloned at Gradle configure/build time** (`FetchContent`, tag `v1.9.6`). The first native build needs Git and network, and compiles ggml for `arm64-v8a` and `x86_64` only.
-- **Overlay / mic permissions are not in the live manifest.** Capture Button and `SYSTEM_ALERT_WINDOW` are documented for a later feature pass.
+- **Overlay Capture Button is not in the live manifest.** In-app Capture Button and `RECORD_AUDIO` are implemented; `SYSTEM_ALERT_WINDOW` is still later.
 - **React Native 0.89.1 is New Architecture only.** Native surfaces are TurboModules + Codegen.
 
 ## Decisions
