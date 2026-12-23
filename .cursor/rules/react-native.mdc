@@ -1,0 +1,43 @@
+---
+description: React Native CLI, TypeScript, and TurboModule JS conventions
+globs: **/*.ts, **/*.tsx
+alwaysApply: false
+---
+
+# React Native and TypeScript
+
+- Functional components and hooks only. Match existing style: no `React.FC`.
+- Import UI from `react-native`. Use `Pressable`, `View`, `Text`, `FlatList`, `StyleSheet.create`.
+- Safe area: `react-native-safe-area-context` (`SafeAreaProvider`, `useSafeAreaInsets`).
+- Prettier: single quotes, trailing commas, `arrowParens: 'avoid'`.
+- Types live next to the domain (`src/domain/note.ts`). Prefer `type` aliases already used there.
+
+## Native bridge
+
+Each native surface is a folder under `src/native/<name>/`:
+
+1. `NativeX.ts` — Codegen `Spec` + `TurboModuleRegistry.getEnforcing<Spec>('Name')`
+2. `index.ts` — thin Promise wrappers used by the app
+
+```ts
+// src/native/speechRecognition/NativeSpeechRecognition.ts
+export interface Spec extends TurboModule {
+  prepare(): Promise<string>;
+  transcribe(recordingPath: string): Promise<string>;
+}
+export default TurboModuleRegistry.getEnforcing<Spec>('SpeechRecognition');
+```
+
+Keep JS wrappers thin. Do not put Whisper, Gemma, or WAV logic in TypeScript.
+
+## App flow
+
+`src/App.tsx` owns Capture → persist draft Note → Speech Recognition → Title Generation.
+
+- Request `RECORD_AUDIO` before Capture.
+- Empty Capture path (`''`) creates no Note.
+- If transcription fails, still save the Recording with an empty Transcript.
+- Title Generation runs only when the Transcript is non-empty.
+- Storage goes through `src/storage` and the Capture TurboModule JSON file.
+
+Do not add React Navigation, Redux, Expo APIs, or iOS `Platform` branches unless asked.

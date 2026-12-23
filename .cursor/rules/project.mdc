@@ -1,0 +1,52 @@
+---
+description: Voice Note product constraints, glossary, and repo layout
+alwaysApply: true
+---
+
+# Voice Note
+
+Android-only, fully offline voice notes. A Capture creates a Note. Speech Recognition writes the Transcript. Title Generation writes the Title. Nothing leaves the device.
+
+Read `GLOSSARY.md` and use those terms in code, UI copy, comments, and docs.
+
+| Use | Avoid |
+| --- | --- |
+| Note | memo, document, entry |
+| Recording | audio file, clip, voice memo |
+| Transcript | STT output, caption |
+| Title | summary, headline, subject |
+| Capture Button | floating button, overlay button, FAB |
+
+## Hard constraints
+
+- React Native CLI 0.89.1, New Architecture only. Native APIs are TurboModules + Codegen.
+- No Expo, no iOS tree. If an RN upgrade recreates `ios/`, delete it (`docs/adr/0003-android-only.md`).
+- Speech Recognition: whisper.cpp v1.9.6, English-only `ggml-base.en.bin`.
+- Title Generation: LiteRT-LM CPU, `gemma3-1b-it-int4.litertlm`. No SoC-locked NPU/Tensor builds.
+- Inference is sequential: transcribe, unload Whisper, then generate the Title. Peak RAM after Whisper unloads is about 1 GB.
+- Recordings are 16 kHz 16-bit mono WAV. Cancelled or near-empty Captures create nothing.
+- Overlay Capture Button (`SYSTEM_ALERT_WINDOW`) is later. In-app Capture Button and `RECORD_AUDIO` are live.
+- Do not add network calls, cloud STT/LLM, analytics, or upload of Recordings/Transcripts/Titles.
+
+## Layout
+
+```
+src/domain                  Note / Capture types
+src/native/*                TurboModule specs and JS wrappers
+src/storage                 Note persistence
+android/app                 TurboModule bindings
+android/speechrecognition   whisper.cpp via CMake FetchContent
+android/titlegeneration     LiteRT-LM
+models/                     gitignored weights; assembleDebug fails if missing
+scripts/download-models.mjs
+docs/adr/                   architecture decisions
+```
+
+Follow existing ADRs. Do not revive superseded Gemma 270M q8 unless asked.
+
+## Models and build
+
+- `npm run download:models` (Gemma needs `HF_TOKEN` after accepting the license).
+- `assembleDebug` requires both files in `models/`. Do not commit weights.
+- Debug APK embeds the JS bundle (`debuggableVariants = []`).
+- JDK 17, compile/target SDK 37, NDK 28.2.13676358, CMake 3.22.1.
