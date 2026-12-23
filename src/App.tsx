@@ -112,7 +112,7 @@ function AppContent() {
 
     if (draft.transcript.trim()) {
       setPhase('titling');
-      setStatus('Preparing Gemma… first run copies about 304 MB.');
+      setStatus('Preparing Gemma 1B… first run copies about 584 MB.');
       try {
         await prepareTitleGeneration();
         setStatus('Generating a Title on device…');

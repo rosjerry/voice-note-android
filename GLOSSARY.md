@@ -31,4 +31,4 @@ _Avoid_: floating button, overlay button, FAB
 The on-device engine (whisper.cpp, English-only Whisper Base) that turns a Recording into a Transcript.
 
 **Title Generation**:
-The on-device engine (LiteRT-LM and Gemma 3 270M Instruct) that turns a Transcript into a Title.
+The on-device engine (LiteRT-LM and Gemma 3 1B Instruct) that turns a Transcript into a Title.

@@ -5,10 +5,15 @@ import java.io.File
 
 object BundledModels {
   const val WHISPER = "ggml-base.en.bin"
-  const val GEMMA = "gemma3-270m-it-q8.litertlm"
+  const val GEMMA = "gemma3-1b-it-int4.litertlm"
+  private val retired = listOf("gemma3-270m-it-q8.litertlm")
 
   fun ensure(context: Context, assetName: String): File {
-    val dest = File(File(context.filesDir, "models"), assetName)
+    val modelsDir = File(context.filesDir, "models")
+    for (name in retired) {
+      File(modelsDir, name).delete()
+    }
+    val dest = File(modelsDir, assetName)
     dest.parentFile?.mkdirs()
     val expectedSize = assetLength(context, assetName)
     if (dest.exists() && dest.length() > 0L && (expectedSize == null || dest.length() == expectedSize)) {

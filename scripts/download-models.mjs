@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Idempotent downloads of on-device model weights into models/.
- * Whisper is public. Gemma 3 270M Instruct is Hugging Face gated (HF_TOKEN).
+ * Whisper is public. Gemma 3 1B Instruct is Hugging Face gated (HF_TOKEN).
  */
 import {createHash} from 'node:crypto';
 import {createWriteStream} from 'node:fs';
@@ -25,10 +25,10 @@ const MODELS = {
   },
   gemma: {
     id: 'gemma',
-    file: 'gemma3-270m-it-q8.litertlm',
-    url: 'https://huggingface.co/litert-community/gemma-3-270m-it/resolve/main/gemma3-270m-it-q8.litertlm',
+    file: 'gemma3-1b-it-int4.litertlm',
+    url: 'https://huggingface.co/litert-community/Gemma3-1B-IT/resolve/main/gemma3-1b-it-int4.litertlm',
     bytes: null,
-    minBytes: 250_000_000,
+    minBytes: 500_000_000,
     sha256: null,
     auth: true,
   },

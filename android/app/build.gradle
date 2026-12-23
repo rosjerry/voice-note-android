@@ -72,7 +72,8 @@ def enableProguardInReleaseBuilds = false
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 
 def modelsDir = file("${rootDir}/../models")
-def requiredModels = ["ggml-base.en.bin", "gemma3-270m-it-q8.litertlm"]
+def stagedModelsDir = file("${buildDir}/model-assets")
+def requiredModels = ["ggml-base.en.bin", "gemma3-1b-it-int4.litertlm"]
 
 tasks.register("verifyBundledModels") {
     doLast {
@@ -87,7 +88,15 @@ tasks.register("verifyBundledModels") {
     }
 }
 
-preBuild.dependsOn verifyBundledModels
+tasks.register("stageBundledModels", Copy) {
+    from modelsDir
+    include requiredModels as String[]
+    into stagedModelsDir
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
+}
+
+stageBundledModels.dependsOn verifyBundledModels
+preBuild.dependsOn stageBundledModels
 
 android {
     ndkVersion rootProject.ext.ndkVersion
@@ -104,7 +113,7 @@ android {
     }
     sourceSets {
         main {
-            assets.srcDirs += modelsDir
+            assets.srcDirs += stagedModelsDir
         }
     }
     aaptOptions {
