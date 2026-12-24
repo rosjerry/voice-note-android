@@ -32,4 +32,4 @@ export function transcribe(recordingPath: string): Promise<string> {
 
 - **Must not** put WAV, Whisper, or LiteRT-LM logic in TypeScript.
 - **Must** call native modules through `src/native/*/index.ts`, not `TurboModuleRegistry` from screens.
-- **Should** extract a hook or helper when `App.tsx` gains a second Capture consumer.
+- **Must** start and stop Capture through `src/capture`. Screens do not run Speech Recognition or Title Generation.

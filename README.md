@@ -74,9 +74,11 @@ There is no iOS project. Community CLI always emits `ios/`; it is deleted after 
 
 ```
 src/domain                  Note / Capture types
+src/capture                 Capture through a saved Note
+src/native/capture          Capture TurboModule wrappers
 src/native/speechRecognition
 src/native/titleGeneration
-src/storage                 placeholder
+src/storage                 Note load / save
 android/speechrecognition   whisper.cpp via CMake FetchContent (v1.9.6)
 android/titlegeneration     LiteRT-LM Maven (litertlm-android:0.21.0)
 android/app                 TurboModule bindings

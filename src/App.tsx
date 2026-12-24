@@ -10,13 +10,16 @@ import {
   useColorScheme,
 } from 'react-native';
 import {SafeAreaProvider, useSafeAreaInsets} from 'react-native-safe-area-context';
+import {
+  startCapture,
+  stopCapture,
+  type CapturePhase,
+  type CaptureResult,
+} from './capture';
 import type {Note} from './domain/note';
-import {startCapture, stopCapture} from './native/capture';
-import {prepareSpeechRecognition, transcribe} from './native/speechRecognition';
-import {generateTitle, prepareTitleGeneration} from './native/titleGeneration';
-import {loadNotes, noteFromRecording, saveNotes} from './storage';
+import {loadNotes} from './storage';
 
-type Phase = 'idle' | 'capturing' | 'transcribing' | 'titling';
+type Phase = 'idle' | CapturePhase;
 
 function App() {
   const isDarkMode = useColorScheme() === 'dark';
@@ -44,11 +47,6 @@ function AppContent() {
       });
   }, []);
 
-  const persist = useCallback(async (next: Note[]) => {
-    setNotes(next);
-    await saveNotes(next);
-  }, []);
-
   const onCapturePress = useCallback(async () => {
     if (phase === 'capturing') {
       await stopCapture();
@@ -72,65 +70,29 @@ function AppContent() {
       return;
     }
 
+    let currentPhase: Phase = 'capturing';
     setPhase('capturing');
-    setStatus('Listening… tap again to stop, or pause and wait.');
-
-    let recordingPath = '';
-    try {
-      recordingPath = await startCapture();
-    } catch (error) {
-      setPhase('idle');
-      setStatus(error instanceof Error ? error.message : 'Capture failed.');
-      return;
-    }
-
-    if (!recordingPath) {
-      setPhase('idle');
-      setStatus('Nothing captured. Tap the Capture Button and speak.');
-      return;
-    }
-
-    const draft = noteFromRecording(recordingPath);
-    setPhase('transcribing');
-    setStatus('Preparing Whisper… first run copies about 148 MB.');
+    setStatus(statusForPhase('capturing'));
 
     try {
-      await prepareSpeechRecognition();
-      setStatus('Transcribing on device. A short clip usually finishes within a minute.');
-      draft.transcript = await transcribe(recordingPath);
-    } catch (error) {
-      await persist([draft, ...notes]);
-      setExpandedId(draft.id);
+      const result = await startCapture(nextPhase => {
+        currentPhase = nextPhase;
+        setPhase(nextPhase);
+        setStatus(statusForPhase(nextPhase));
+      });
       setPhase('idle');
-      setStatus(
-        error instanceof Error
-          ? `Saved the Recording. Speech Recognition failed: ${error.message}`
-          : 'Saved the Recording. Speech Recognition failed.',
-      );
-      return;
-    }
-
-    if (draft.transcript.trim()) {
-      setPhase('titling');
-      setStatus('Preparing Gemma 1B… first run copies about 584 MB.');
-      try {
-        await prepareTitleGeneration();
-        setStatus('Generating a Title on device…');
-        draft.title = await generateTitle(draft.transcript);
-      } catch {
-        draft.title = '';
+      if (!result) {
+        setStatus('Nothing captured. Tap the Capture Button and speak.');
+        return;
       }
+      setNotes(current => [result.note, ...current]);
+      setExpandedId(result.note.id);
+      setStatus(statusForResult(result));
+    } catch (error) {
+      setPhase('idle');
+      setStatus(statusForFailure(currentPhase, error));
     }
-
-    await persist([draft, ...notes]);
-    setExpandedId(draft.id);
-    setPhase('idle');
-    setStatus(
-      draft.transcript.trim()
-        ? 'Saved. Tap the Capture Button for another Note.'
-        : 'Saved, but Speech Recognition heard no words.',
-    );
-  }, [notes, persist, phase]);
+  }, [phase]);
 
   const busy = phase !== 'idle';
   const capturing = phase === 'capturing';
@@ -138,14 +100,11 @@ function AppContent() {
     if (capturing) {
       return 'Stop';
     }
-    if (phase === 'transcribing') {
-      return '…';
-    }
-    if (phase === 'titling') {
+    if (busy) {
       return '…';
     }
     return 'Capture';
-  }, [capturing, phase]);
+  }, [busy, capturing]);
 
   return (
     <View style={[styles.screen, {paddingTop: insets.top, paddingBottom: insets.bottom}]}>
@@ -196,6 +155,44 @@ function AppContent() {
       </View>
     </View>
   );
+}
+
+function statusForPhase(phase: CapturePhase): string {
+  if (phase === 'capturing') {
+    return 'Listening… tap again to stop, or pause and wait.';
+  }
+  if (phase === 'preparingSpeechRecognition') {
+    return 'Preparing Whisper… first run copies about 148 MB.';
+  }
+  if (phase === 'transcribing') {
+    return 'Transcribing on device. A short clip usually finishes within a minute.';
+  }
+  if (phase === 'preparingTitleGeneration') {
+    return 'Preparing Gemma 1B… first run copies about 584 MB.';
+  }
+  return 'Generating a Title on device…';
+}
+
+function statusForResult(result: CaptureResult): string {
+  if (result.speechRecognitionError) {
+    return `Saved the Recording. Speech Recognition failed: ${result.speechRecognitionError}`;
+  }
+  if (result.titleGenerationError) {
+    return `Saved the Transcript. Title Generation failed: ${result.titleGenerationError}`;
+  }
+  if (result.note.transcript.trim()) {
+    return 'Saved. Tap the Capture Button for another Note.';
+  }
+  return 'Saved, but Speech Recognition heard no words.';
+}
+
+function statusForFailure(phase: Phase, error: unknown): string {
+  if (phase !== 'idle' && phase !== 'capturing') {
+    return error instanceof Error
+      ? `Could not save the Note. ${error.message}`
+      : 'Could not save the Note.';
+  }
+  return error instanceof Error ? error.message : 'Capture failed.';
 }
 
 function formatWhen(createdAt: number): string {

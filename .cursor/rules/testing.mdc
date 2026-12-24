@@ -8,15 +8,16 @@ alwaysApply: false
 
 Jest with `@react-native/jest-preset`. Files live in `__tests__/`. Ignore `android/` and `models/` (see `jest.config.js`).
 
-- **Must** mock `src/native/capture`, `src/native/speechRecognition`, and `src/native/titleGeneration` before importing `App` or `src/storage`.
+- **Must** mock `src/capture` and `src/storage` before importing `App`.
+- **Must** mock `src/native/capture`, `src/native/speechRecognition`, and `src/native/titleGeneration` before importing `src/capture` or `src/storage`.
 - **Must not** load Whisper, LiteRT-LM, or the microphone in Jest.
 - **Must** name tests with glossary terms (Note, Recording, Transcript, Title, Capture).
-- **Must** assert behavior at the seam under test (id from WAV path, empty Transcript on create). Do not snapshot the whole `App` unless the assertion is about render crash.
-- **Should** add a test when changing `src/domain` or `src/storage`. Native engines stay out of Jest.
+- **Must** assert behavior at the seam under test (id from WAV path, empty Transcript on create, Capture fill-in and persist). Do not snapshot the whole `App` unless the assertion is about render crash.
+- **Should** add a test when changing `src/domain`, `src/storage`, or `src/capture`. Native engines stay out of Jest.
 
 ```ts
 // BAD
-import {noteFromRecording} from '../src/storage'; // loads TurboModuleRegistry
+import {startCapture} from '../src/capture'; // loads TurboModuleRegistry
 
 // GOOD
 jest.mock('../src/native/capture', () => ({
@@ -25,7 +26,7 @@ jest.mock('../src/native/capture', () => ({
   startCapture: jest.fn(async () => ''),
   stopCapture: jest.fn(async () => 'ok'),
 }));
-import {noteFromRecording} from '../src/storage';
+import {startCapture} from '../src/capture';
 ```
 
 Run `npm test`.
