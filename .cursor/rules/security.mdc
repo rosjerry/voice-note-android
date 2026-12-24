@@ -1,0 +1,15 @@
+---
+description: Secrets, permissions, and on-device data handling
+alwaysApply: true
+---
+
+# Security
+
+- **Must not** commit tokens, keystores other than the RN debug keystore, or model weights. `HF_TOKEN` is an env var only; never write it into the repo.
+- **Must not** log Recordings, Transcripts, Titles, or file paths that include user content. Native logs may include sizes, timings, and error classes.
+- **Must not** add network I/O for Capture, Speech Recognition, Title Generation, analytics, or crash upload. Model download in `scripts/` is the exception and stays off the device runtime path.
+- **Must** keep `android:allowBackup="false"`.
+- **Must** request dangerous permissions at the call site that needs them (`RECORD_AUDIO` before Capture), and fail visibly if denied.
+- **Must** reject TurboModule promises with a stable code and the thrown error. Do not resolve `null` to hide a failure.
+
+When overlay Capture Button work starts, follow existing docs rather than adding `SYSTEM_ALERT_WINDOW` ad hoc.

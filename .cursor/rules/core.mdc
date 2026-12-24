@@ -1,0 +1,33 @@
+---
+description: General coding standards. Product language and architecture live in GLOSSARY.md and docs/adr/.
+alwaysApply: true
+---
+
+# Core
+
+Use product language from [GLOSSARY.md](GLOSSARY.md) in identifiers, UI copy, comments, and tests. Do not invent synonyms.
+
+Architecture and engine choices live in [docs/adr/](docs/adr/). Read those files; do not restate or override them here.
+
+- **Must** prefer early returns over nested `if`/`else`.
+- **Must** omit `else` after a `return`, `throw`, or `promise.reject`.
+- **Must not** swallow errors with empty `catch` or by returning success on failure.
+- **Must not** refactor unrelated code while implementing a feature.
+- **Must not** add an abstraction until a second call site exists.
+- **Must** keep comments for non-obvious constraints only. Do not narrate what the next line does.
+- **Must** colocate a change with the module that already owns that seam (`src/domain`, `src/native`, `src/storage`, engine Gradle libs, app TurboModules).
+
+```ts
+// BAD
+if (path) {
+  return noteFromRecording(path);
+} else {
+  return null;
+}
+
+// GOOD
+if (!path) {
+  return null;
+}
+return noteFromRecording(path);
+```

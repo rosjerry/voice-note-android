@@ -1,0 +1,34 @@
+---
+description: TypeScript types, imports, async, and Prettier
+globs: **/*.ts, **/*.tsx, **/*.mjs, **/*.js
+alwaysApply: false
+---
+
+# TypeScript
+
+Follow Prettier (`.prettierrc.js`): single quotes, trailing commas, `arrowParens: 'avoid'`. ESLint extends `@react-native`.
+
+- **Must** use `type` aliases for domain shapes (see `src/domain/note.ts`). Reserve `interface` for TurboModule `Spec`.
+- **Must** put explicit types on exported functions and public object literals. Infer locals.
+- **Must** use `import type` for type-only imports.
+- **Must** narrow `unknown` with a type guard before use. Do not `as Note` on parsed JSON.
+- **Must** return `Promise<T>` from native wrappers and keep them one-line passthroughs.
+- **Must not** use `any`. Prefer `unknown` then narrow.
+
+```ts
+// BAD
+function loadNotes(): any {
+  return JSON.parse(raw) as Note[];
+}
+
+// GOOD
+export async function loadNotes(): Promise<Note[]> {
+  const parsed: unknown = JSON.parse(raw);
+  if (!Array.isArray(parsed)) {
+    return [];
+  }
+  return parsed.filter(isNote);
+}
+```
+
+Corrupt stored JSON may return `[]` after a parse/shape check. That is validation, not a swallowed native failure. Native `loadNotes`/`saveNotes` errors still reject.

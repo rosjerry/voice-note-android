@@ -1,0 +1,30 @@
+---
+description: Kotlin TurboModules, engines, threading, and Gradle packaging
+globs: **/*.kt, **/*.kts, **/*.gradle, **/AndroidManifest.xml
+alwaysApply: false
+---
+
+# Kotlin
+
+JVM 17, app package `com.voicenote.app`. Engine libraries stay in `android/speechrecognition` and `android/titlegeneration`. App TurboModules wrap engines; they do not reimplement inference.
+
+- **Must** extend the Codegen `Native*Spec`, annotate `@ReactModule`, and register a `BaseReactPackage` in `MainApplication`.
+- **Must** reject with the module's existing code: `E_CAPTURE`, `E_NOTES`, `E_SPEECH_RECOGNITION`, `E_TITLE_GENERATION`.
+- **Must** run Speech Recognition and Title Generation on `InferenceExecutor` (one daemon thread). Sequential load/unload is required by [docs/adr/0004-gemma-1b-int4.md](docs/adr/0004-gemma-1b-int4.md).
+- **Must** run Capture recording on a dedicated executor. `stop()` **must** set a flag on the calling thread; do not enqueue `stop` behind `start` on that executor.
+- **Must** resolve bundled weights through `BundledModels.ensure`. Copy to a `.tmp` file then rename.
+- **Must** close LiteRT-LM `Engine` in `finally` only when `isInitialized()`.
+- **Must** catch `Throwable` around `promise.resolve` so JNI/`RuntimeException` cannot leave a hanging Promise.
+
+```kotlin
+// BAD — stop queued behind a blocking start
+captureExecutor.execute { CaptureEngine.requestStop() }
+
+// GOOD
+override fun stop(promise: Promise) {
+  CaptureEngine.requestStop()
+  promise.resolve("ok")
+}
+```
+
+Gradle: stage only required model filenames into assets; keep `noCompress` for `bin` and `litertlm`. Do not point `assets.srcDirs` at the whole `models/` tree.

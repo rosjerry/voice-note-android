@@ -1,43 +1,35 @@
 ---
-description: React Native CLI, TypeScript, and TurboModule JS conventions
-globs: **/*.ts, **/*.tsx
+description: React Native UI, TurboModule JS specs, and app-layer structure
+globs: **/*.tsx, src/native/**/*.ts
 alwaysApply: false
 ---
 
-# React Native and TypeScript
+# React Native
 
-- Functional components and hooks only. Match existing style: no `React.FC`.
-- Import UI from `react-native`. Use `Pressable`, `View`, `Text`, `FlatList`, `StyleSheet.create`.
-- Safe area: `react-native-safe-area-context` (`SafeAreaProvider`, `useSafeAreaInsets`).
-- Prettier: single quotes, trailing commas, `arrowParens: 'avoid'`.
-- Types live next to the domain (`src/domain/note.ts`). Prefer `type` aliases already used there.
+Community CLI, New Architecture. Do not add Expo APIs, React Navigation, or a global store unless a task explicitly requires them.
 
-## Native bridge
+- **Must** use function components and hooks. Do not use `React.FC` or class components.
+- **Must** import UI from `react-native` (`Pressable`, `View`, `Text`, `FlatList`, `StyleSheet.create`).
+- **Must** wrap the tree in `SafeAreaProvider` and inset with `useSafeAreaInsets`.
+- **Must** keep styles in `StyleSheet.create` in the same file as the component.
+- **Must not** add `Platform.OS === 'ios'` branches ([docs/adr/0003-android-only.md](docs/adr/0003-android-only.md)).
 
-Each native surface is a folder under `src/native/<name>/`:
+## Native JS
 
-1. `NativeX.ts` — Codegen `Spec` + `TurboModuleRegistry.getEnforcing<Spec>('Name')`
-2. `index.ts` — thin Promise wrappers used by the app
+Each TurboModule is `src/native/<name>/NativeX.ts` (Codegen `Spec` + `getEnforcing`) and `index.ts` (named Promise wrappers).
 
 ```ts
-// src/native/speechRecognition/NativeSpeechRecognition.ts
+// GOOD — spec
 export interface Spec extends TurboModule {
-  prepare(): Promise<string>;
   transcribe(recordingPath: string): Promise<string>;
 }
-export default TurboModuleRegistry.getEnforcing<Spec>('SpeechRecognition');
+
+// GOOD — wrapper
+export function transcribe(recordingPath: string): Promise<string> {
+  return NativeSpeechRecognition.transcribe(recordingPath);
+}
 ```
 
-Keep JS wrappers thin. Do not put Whisper, Gemma, or WAV logic in TypeScript.
-
-## App flow
-
-`src/App.tsx` owns Capture → persist draft Note → Speech Recognition → Title Generation.
-
-- Request `RECORD_AUDIO` before Capture.
-- Empty Capture path (`''`) creates no Note.
-- If transcription fails, still save the Recording with an empty Transcript.
-- Title Generation runs only when the Transcript is non-empty.
-- Storage goes through `src/storage` and the Capture TurboModule JSON file.
-
-Do not add React Navigation, Redux, Expo APIs, or iOS `Platform` branches unless asked.
+- **Must not** put WAV, Whisper, or LiteRT-LM logic in TypeScript.
+- **Must** call native modules through `src/native/*/index.ts`, not `TurboModuleRegistry` from screens.
+- **Should** extract a hook or helper when `App.tsx` gains a second Capture consumer.

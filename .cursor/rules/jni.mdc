@@ -1,0 +1,38 @@
+---
+description: JNI and CMake coding standards for Speech Recognition
+globs: **/*.cpp, **/*.h, **/*.hpp, **/*.c, **/CMakeLists.txt
+alwaysApply: false
+---
+
+# JNI and CMake
+
+C++17. JNI names must match `WhisperBridge` (`nativeVersion`, `nativeTranscribe`). Engine version, CPU-only, and English-only policy are in [docs/adr/0001-english-only-whisper.md](docs/adr/0001-english-only-whisper.md) and this module's `CMakeLists.txt` — do not fork them.
+
+- **Must** wrap JNI bodies in `try/catch`. Convert `std::exception` to `java.lang.IllegalStateException`. Do not let C++ exceptions terminate the inference thread (that hangs the JS Promise).
+- **Must** `ReleaseStringUTFChars` after `GetStringUTFChars`. Return `nullptr` after `ThrowNew`.
+- **Must** `whisper_free` every context that `whisper_init_*` succeeded, including error paths after init.
+- **Must** keep Debug native flags at `-O3 -DNDEBUG` in `CMakeLists.txt`. Do not ship `-O0` ggml.
+- **Must** log with tag `VoiceNoteWhisper` (`LOGI`/`LOGE`). Log sizes and return codes, not PCM or Transcript text.
+- **Should** keep helpers `static` in the `.cpp` file until a second translation unit needs them.
+
+```cpp
+// BAD
+whisper_context *ctx = whisper_init_from_file_with_params(...);
+whisper_full(ctx, wparams, pcm.data(), (int)pcm.size());
+return env->NewStringUTF(text.c_str()); // ctx leaked; exceptions uncaught
+
+// GOOD
+try {
+  whisper_context *ctx = whisper_init_from_file_with_params(...);
+  if (ctx == nullptr) {
+    throwJava(env, "Failed to load Whisper model");
+    return nullptr;
+  }
+  // ... whisper_full ...
+  whisper_free(ctx);
+  return env->NewStringUTF(text.c_str());
+} catch (const std::exception &ex) {
+  throwJava(env, ex.what());
+  return nullptr;
+}
+```
