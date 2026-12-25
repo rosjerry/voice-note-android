@@ -1,6 +1,9 @@
 jest.mock('../src/native/capture', () => ({
   startCapture: jest.fn(async () => ''),
   stopCapture: jest.fn(async () => 'ok'),
+}));
+
+jest.mock('../src/native/notes', () => ({
   loadNotesJson: jest.fn(async () => '[]'),
   saveNotesJson: jest.fn(async () => 'ok'),
 }));
@@ -16,11 +19,10 @@ jest.mock('../src/native/titleGeneration', () => ({
 }));
 
 import {
-  loadNotesJson,
-  saveNotesJson,
   startCapture as startNativeCapture,
   stopCapture as stopNativeCapture,
 } from '../src/native/capture';
+import {loadNotesJson, saveNotesJson} from '../src/native/notes';
 import {
   prepareSpeechRecognition,
   transcribe,

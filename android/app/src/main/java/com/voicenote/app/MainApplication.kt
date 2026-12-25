@@ -7,6 +7,7 @@ import com.facebook.react.ReactHost
 import com.facebook.react.ReactNativeApplicationEntryPoint.loadReactNative
 import com.facebook.react.defaults.DefaultReactHost.getDefaultReactHost
 import com.voicenote.app.capture.CapturePackage
+import com.voicenote.app.notes.NotesPackage
 import com.voicenote.app.speech.SpeechRecognitionPackage
 import com.voicenote.app.title.TitleGenerationPackage
 
@@ -18,6 +19,7 @@ class MainApplication : Application(), ReactApplication {
       packageList =
         PackageList(this).packages.apply {
           add(CapturePackage())
+          add(NotesPackage())
           add(SpeechRecognitionPackage())
           add(TitleGenerationPackage())
         },

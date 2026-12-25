@@ -1,6 +1,6 @@
 # Revise Cursor rules to coding standards
 
-Date: 2026-12-24  
+Date: 2026-12-24 16:00  
 Scope: `.cursor/rules/` only (plus this note). No application source, ADRs, or skills.
 
 This change revises the Cursor rules added in `d166b55` (`Generate cursor rules`). The working tree at the time of writing contained only that revision: four rule files deleted, `react-native.mdc` rewritten, and six new rule files untracked.

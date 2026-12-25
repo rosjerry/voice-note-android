@@ -32,26 +32,6 @@ class CaptureModule(reactContext: ReactApplicationContext) : NativeCaptureSpec(r
     promise.resolve("ok")
   }
 
-  override fun loadNotes(promise: Promise) {
-    try {
-      val file = notesFile()
-      promise.resolve(if (file.exists()) file.readText() else "[]")
-    } catch (error: Throwable) {
-      promise.reject("E_NOTES", error)
-    }
-  }
-
-  override fun saveNotes(json: String, promise: Promise) {
-    try {
-      notesFile().writeText(json)
-      promise.resolve("ok")
-    } catch (error: Throwable) {
-      promise.reject("E_NOTES", error)
-    }
-  }
-
-  private fun notesFile(): File = File(reactApplicationContext.filesDir, "notes.json")
-
   companion object {
     const val NAME = "Capture"
   }

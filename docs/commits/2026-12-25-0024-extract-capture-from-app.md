@@ -1,6 +1,6 @@
 # Extract Capture from the screen
 
-Date: 2026-12-25  
+Date: 2026-12-25 00:24  
 Scope: JS Capture module, `App.tsx`, Jest, README layout, and the React Native / testing Cursor rules. Native engines, TurboModules, ADRs, and `GLOSSARY.md` are unchanged.
 
 This change implements candidate 1 from the 2026-12-23 architecture review (`architecture-review-20261223-231359.html`): deepen Note completion out of the screen. The review’s top recommendation was that product rules for turning a Capture into a Note lived in `App.tsx`, Jest never ran them, and the overlay Capture Button would need the same sequence.

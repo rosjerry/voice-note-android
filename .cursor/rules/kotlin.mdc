@@ -12,6 +12,7 @@ JVM 17, app package `com.voicenote.app`. Engine libraries stay in `android/speec
 - **Must** reject with the module's existing code: `E_CAPTURE`, `E_NOTES`, `E_SPEECH_RECOGNITION`, `E_TITLE_GENERATION`.
 - **Must** run Speech Recognition and Title Generation on `InferenceExecutor` (one daemon thread). Sequential load/unload is required by [docs/adr/0004-gemma-1b-int4.md](docs/adr/0004-gemma-1b-int4.md).
 - **Must** run Capture recording on a dedicated executor. `stop()` **must** set a flag on the calling thread; do not enqueue `stop` behind `start` on that executor.
+- **Must** keep Notes file I/O off the Capture executor. Write `notes.json.tmp`, then rename onto `notes.json`.
 - **Must** resolve bundled weights through `BundledModels.ensure`. Copy to a `.tmp` file then rename.
 - **Must** close LiteRT-LM `Engine` in `finally` only when `isInitialized()`.
 - **Must** catch `Throwable` around `promise.resolve` so JNI/`RuntimeException` cannot leave a hanging Promise.

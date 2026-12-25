@@ -1,4 +1,4 @@
-import {loadNotesJson, saveNotesJson} from '../native/capture';
+import {loadNotesJson, saveNotesJson} from '../native/notes';
 import type {Note} from '../domain/note';
 
 function noteIdFromRecordingPath(recordingPath: string): string {

@@ -76,6 +76,7 @@ There is no iOS project. Community CLI always emits `ios/`; it is deleted after 
 src/domain                  Note / Capture types
 src/capture                 Capture through a saved Note
 src/native/capture          Capture TurboModule wrappers
+src/native/notes            Notes TurboModule wrappers
 src/native/speechRecognition
 src/native/titleGeneration
 src/storage                 Note load / save
